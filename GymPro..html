@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GymPro SaaS — Platform Architecture Flowchart</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:#F5F2EC;
+  font-family:'Syne',sans-serif;
+  color:#1A1A1A;
+  min-width:1520px;
+  padding:44px 44px 80px;
+}
+
+/* ─── HEADER ─── */
+.hdr{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  border-bottom:2.5px solid #1A1A1A;
+  padding-bottom:22px;margin-bottom:32px;
+}
+.hdr-left h1{
+  font-size:50px;font-weight:800;letter-spacing:-1.5px;line-height:1;
+  color:#1A1A1A;
+}
+.hdr-left h1 em{font-style:normal;color:#E85D04;}
+.hdr-left p{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  color:#888;letter-spacing:2px;margin-top:8px;
+}
+.legend{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;}
+.leg{
+  display:flex;align-items:center;gap:7px;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;color:#555;
+}
+.ld{width:12px;height:12px;border-radius:3px;}
+
+/* ─── PLATFORM BAND ─── */
+.platform-band{
+  background:#1A1A1A;
+  border-radius:12px;
+  padding:20px 28px 24px;
+  margin-bottom:24px;
+  position:relative;
+}
+.platform-band .pb-label{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  color:#888;letter-spacing:3px;margin-bottom:16px;
+}
+.pb-flow{
+  display:flex;align-items:center;gap:0;
+  flex-wrap:nowrap;
+}
+.pb-node{
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.15);
+  border-radius:9px;
+  padding:14px 18px;
+  flex:1;
+  min-width:160px;
+}
+.pb-node .pbn-icon{
+  font-size:20px;margin-bottom:8px;
+}
+.pb-node .pbn-title{
+  font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;
+}
+.pb-node .pbn-sub{
+  font-size:10.5px;color:#888;font-family:'IBM Plex Mono',monospace;line-height:1.5;
+}
+.pb-node .pbn-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.pb-arrow{
+  flex-shrink:0;
+  color:#E85D04;
+  font-size:20px;
+  padding:0 10px;
+  font-weight:700;
+}
+.pb-down-arrow{
+  text-align:center;margin:10px 0 0;
+  color:#555;font-size:22px;
+}
+
+/* ─── SWIMLANE WRAPPER ─── */
+.lanes-wrap{
+  display:grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  gap:0;
+  background:#1A1A1A;
+  border-radius:12px;
+  overflow:hidden;
+  border:2px solid #1A1A1A;
+  margin-bottom:24px;
+}
+
+/* ─── LANE ─── */
+.lane{
+  display:flex;flex-direction:column;
+  border-right:1px solid rgba(255,255,255,0.08);
+}
+.lane:last-child{border-right:none;}
+.lane-hdr{
+  padding:14px 16px;
+  font-size:11px;font-weight:700;letter-spacing:3px;
+  font-family:'IBM Plex Mono',monospace;
+  text-transform:uppercase;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+  display:flex;align-items:center;gap:8px;
+}
+.lane-body{
+  padding:16px 12px;
+  display:flex;flex-direction:column;
+  gap:0;
+  background:#F5F2EC;
+  flex:1;
+}
+
+/* ─── NODE ─── */
+.nd{
+  border-radius:9px;
+  padding:12px 13px;
+  margin-bottom:7px;
+  border:1.5px solid transparent;
+  position:relative;
+  transition:transform .15s;
+}
+.nd:hover{transform:translateX(2px);}
+.nd-title{
+  font-size:12.5px;font-weight:700;
+  line-height:1.3;margin-bottom:3px;
+  display:flex;align-items:flex-start;gap:7px;
+}
+.nd-title .ic{font-size:14px;flex-shrink:0;margin-top:1px;}
+.nd-sub{
+  font-size:10.5px;
+  color:#666;
+  font-family:'IBM Plex Mono',monospace;
+  line-height:1.5;margin-bottom:5px;
+}
+.nd-tags{display:flex;flex-wrap:wrap;gap:3px;}
+.tag{
+  font-size:9px;padding:2px 6px;border-radius:20px;
+  font-family:'IBM Plex Mono',monospace;font-weight:600;
+  letter-spacing:.3px;
+}
+/* Arrow between nodes */
+.arr{
+  text-align:center;
+  color:#C5C0B8;
+  font-size:16px;
+  margin-bottom:4px;
+  line-height:1;
+}
+/* Section divider within lane */
+.lane-sec{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:2px;color:#aaa;
+  text-transform:uppercase;
+  margin:10px 0 8px;
+  padding-bottom:5px;
+  border-bottom:1px dashed #DDD;
+}
+/* Cross-lane bridge */
+.cross-note{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9.5px;
+  padding:3px 7px;
+  border-radius:20px;
+  display:inline-flex;align-items:center;gap:4px;
+  margin-top:4px;
+  width:fit-content;
+}
+
+/* ─── ROLE COLORS ─── */
+/* Super Admin */
+.l-sa .lane-hdr{background:#1A1A1A;color:#E85D04;}
+.n-sa{background:#FFF7F3;border-color:#FDDCC9;}
+.n-sa .nd-title{color:#C44D02;}
+.tag-sa{background:#FDDCC9;color:#7C2F00;}
+
+/* Gym Admin */
+.l-ga .lane-hdr{background:#1F1500;color:#FB923C;}
+.n-ga{background:#FFFAF6;border-color:#FDE8D0;}
+.n-ga .nd-title{color:#C44D02;}
+.tag-ga{background:#FDE8D0;color:#7C2F00;}
+
+/* Manager */
+.l-mgr .lane-hdr{background:#0F1A2E;color:#60A5FA;}
+.n-mgr{background:#F6FAFF;border-color:#DBEAFE;}
+.n-mgr .nd-title{color:#1D4ED8;}
+.tag-mgr{background:#DBEAFE;color:#1E3A8A;}
+
+/* Trainer */
+.l-tr .lane-hdr{background:#042E1E;color:#34D399;}
+.n-tr{background:#F3FDF8;border-color:#D1FAE5;}
+.n-tr .nd-title{color:#047857;}
+.tag-tr{background:#D1FAE5;color:#064E35;}
+
+/* Member */
+.l-mb .lane-hdr{background:#1A0A35;color:#C084FC;}
+.n-mb{background:#FAF8FF;border-color:#EDE9FE;}
+.n-mb .nd-title{color:#6D28D9;}
+.tag-mb{background:#EDE9FE;color:#4C1D95;}
+
+/* Shared tag */
+.tag-sh{background:#F3F4F6;color:#374151;}
+.tag-ai{background:#FEF3C7;color:#92400E;}
+.tag-warn{background:#FEE2E2;color:#991B1B;}
+
+/* ─── CROSS-LANE CONNECTION ROW ─── */
+.conn-row{
+  grid-column:1/-1;
+  background:#1A1A1A;
+  padding:0;
+  display:flex;align-items:stretch;
+  gap:0;
+}
+.conn-cell{
+  flex:1;
+  padding:8px 16px;
+  display:flex;align-items:center;
+  border-right:1px solid rgba(255,255,255,0.06);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  gap:6px;
+}
+.conn-cell:last-child{border-right:none;}
+.conn-arrow{color:#E85D04;font-size:14px;}
+.conn-text{color:#888;}
+.conn-highlight{color:#fff;font-weight:600;}
+.conn-line{
+  flex:1;height:1px;
+  background:linear-gradient(90deg,rgba(232,93,4,0.6),transparent);
+  margin:0 8px;
+}
+
+/* ─── AI INTEGRATION BAND ─── */
+.ai-band{
+  background:#1A1A1A;
+  border-radius:12px;
+  padding:0;
+  overflow:hidden;
+  margin-bottom:24px;
+}
+.ai-band-head{
+  padding:14px 24px;
+  background:#0D0D0D;
+  display:flex;align-items:center;gap:12px;
+  font-weight:700;font-size:12px;letter-spacing:2px;
+  font-family:'IBM Plex Mono',monospace;
+  color:#E85D04;
+}
+.ai-band-head span{margin-left:auto;color:#555;font-size:10px;}
+.ai-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:0;
+}
+.ai-card{
+  padding:18px 20px;
+  border-right:1px solid rgba(255,255,255,0.06);
+  border-top:1px solid rgba(255,255,255,0.06);
+}
+.ai-card:last-child{border-right:none;}
+.ai-card-head{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:10px;
+}
+.ai-card-icon{
+  width:32px;height:32px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.ai-card-title{font-size:12.5px;font-weight:700;color:#fff;}
+.ai-card-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#666;line-height:1.6;}
+.ai-steps{display:flex;flex-direction:column;gap:5px;margin-top:10px;}
+.ai-step{
+  display:flex;align-items:flex-start;gap:8px;
+  font-size:10.5px;color:#888;
+}
+.ai-step-n{
+  width:17px;height:17px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;
+  font-family:'IBM Plex Mono',monospace;flex-shrink:0;margin-top:1px;
+}
+.ai-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;}
+.ai-tag{
+  font-size:9px;padding:2px 7px;border-radius:20px;
+  font-family:'IBM Plex Mono',monospace;font-weight:600;
+  background:rgba(255,255,255,0.07);color:#888;
+}
+
+/* ─── BOTTOM ROLES STRIP ─── */
+.roles-strip{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  gap:12px;
+}
+.rc{
+  border-radius:10px;padding:16px;
+  border:1.5px solid;
+}
+.rc-title{font-size:12.5px;font-weight:700;margin-bottom:10px;}
+.rc ul{list-style:none;display:flex;flex-direction:column;gap:4px;}
+.rc ul li{
+  font-size:10.5px;color:#555;
+  font-family:'IBM Plex Mono',monospace;
+  padding-left:14px;position:relative;
+}
+.rc ul li::before{content:'→';position:absolute;left:0;color:#bbb;}
+
+/* Subscription pills in platform band */
+.sub-pill{
+  font-size:9px;padding:2px 8px;border-radius:20px;
+  font-family:'IBM Plex Mono',monospace;font-weight:600;
+}
+.sp-starter{background:#1A1A1A;border:1px solid #444;color:#888;}
+.sp-growth{background:rgba(232,93,4,0.2);border:1px solid rgba(232,93,4,0.4);color:#FB923C;}
+.sp-enterprise{background:rgba(250,204,21,0.15);border:1px solid rgba(250,204,21,0.3);color:#FDE047;}
+
+/* Status badges */
+.status{
+  font-size:9px;padding:2px 8px;border-radius:20px;
+  font-family:'IBM Plex Mono',monospace;font-weight:600;
+}
+.st-active{background:#D1FAE5;color:#064E35;}
+.st-trial{background:#FEF3C7;color:#92400E;}
+.st-suspended{background:#FEE2E2;color:#991B1B;}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<div class="hdr">
+  <div class="hdr-left">
+    <h1>GymPro <em>SaaS</em></h1>
+    <p>COMPLETE PLATFORM ARCHITECTURE · MULTI-TENANT FLOWCHART · ALL ROLES & INTEGRATIONS</p>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="ld" style="background:#E85D04"></div>Super Admin (Platform)</div>
+    <div class="leg"><div class="ld" style="background:#FB923C"></div>Gym Admin (Tenant)</div>
+    <div class="leg"><div class="ld" style="background:#3B82F6"></div>Manager</div>
+    <div class="leg"><div class="ld" style="background:#10B981"></div>Trainer</div>
+    <div class="leg"><div class="ld" style="background:#A855F7"></div>Member</div>
+    <div class="leg"><div class="ld" style="background:#F59E0B"></div>AI / n8n</div>
+  </div>
+</div>
+
+<!-- ═══ PLATFORM LAYER ═══ -->
+<div class="platform-band">
+  <div class="pb-label">PLATFORM LAYER — SUPER ADMIN (YOU)</div>
+  <div class="pb-flow">
+
+    <div class="pb-node">
+      <div class="pbn-icon">👑</div>
+      <div class="pbn-title">Super Admin Login</div>
+      <div class="pbn-sub">Platform owner dashboard. Global view of all registered gyms.</div>
+    </div>
+    <div class="pb-arrow">→</div>
+
+    <div class="pb-node">
+      <div class="pbn-icon">🏢</div>
+      <div class="pbn-title">Register New Gym</div>
+      <div class="pbn-sub">Gym name, owner info, location, logo, contact</div>
+      <div class="pbn-tags">
+        <span class="sub-pill sp-starter">STARTER</span>
+        <span class="sub-pill sp-growth">GROWTH</span>
+        <span class="sub-pill sp-enterprise">ENTERPRISE</span>
+      </div>
+    </div>
+    <div class="pb-arrow">→</div>
+
+    <div class="pb-node">
+      <div class="pbn-icon">💳</div>
+      <div class="pbn-title">Subscription & Payment</div>
+      <div class="pbn-sub">Stripe billing, trial period, plan limits, feature gates per tier</div>
+    </div>
+    <div class="pb-arrow">→</div>
+
+    <div class="pb-node">
+      <div class="pbn-icon">🔑</div>
+      <div class="pbn-title">Create Gym Admin Account</div>
+      <div class="pbn-sub">Auto-generate login credentials → email to gym owner. Tenant isolation applied.</div>
+    </div>
+    <div class="pb-arrow">→</div>
+
+    <div class="pb-node">
+      <div class="pbn-icon">🔄</div>
+      <div class="pbn-title">Subscription Lifecycle</div>
+      <div class="pbn-sub">Monitor renewals, failed payments, dunning retries</div>
+      <div class="pbn-tags">
+        <span class="status st-active">ACTIVE</span>
+        <span class="status st-trial">TRIAL</span>
+        <span class="status st-suspended">SUSPENDED</span>
+      </div>
+    </div>
+    <div class="pb-arrow">→</div>
+
+    <div class="pb-node" style="border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.08);">
+      <div class="pbn-icon">🚫</div>
+      <div class="pbn-title" style="color:#EF4444;">Revoke / Suspend Access</div>
+      <div class="pbn-sub" style="color:#EF4444;opacity:.7;">On subscription expiry or non-payment. Data preserved for reactivation.</div>
+    </div>
+    <div class="pb-arrow">→</div>
+
+    <div class="pb-node">
+      <div class="pbn-icon">📊</div>
+      <div class="pbn-title">Platform Analytics</div>
+      <div class="pbn-sub">Total gyms, MRR, churn, active tenants, usage by plan</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ SWIMLANES ═══ -->
+<div class="lanes-wrap">
+
+  <!-- ── Lane Headers ── -->
+  <div class="lane l-ga" style="flex:none;">
+    <div class="lane-hdr">🏢 Gym Admin</div>
+  </div>
+  <div class="lane l-mgr" style="flex:none;">
+    <div class="lane-hdr">🗂 Manager</div>
+  </div>
+  <div class="lane l-tr" style="flex:none;">
+    <div class="lane-hdr">🏋️ Trainer</div>
+  </div>
+  <div class="lane l-mb" style="flex:none;">
+    <div class="lane-hdr">👤 Member</div>
+  </div>
+  <div class="lane" style="flex:none;border-right:none;">
+    <div class="lane-hdr" style="background:#1A0A18;color:#E879F9;">🤖 AI Agents</div>
+  </div>
+
+</div>
+
+<!-- MAIN SWIMLANE GRID (body) -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:0;background:#1A1A1A;border-radius:0 0 12px 12px;overflow:hidden;border:2px solid #1A1A1A;border-top:0;margin-bottom:8px;margin-top:-8px;">
+
+  <!-- ══ GYM ADMIN BODY ══ -->
+  <div style="background:#F5F2EC;padding:16px 12px;border-right:1px solid rgba(26,26,26,0.12);">
+
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">🔐</span>Gym Admin Login</div>
+      <div class="nd-sub">Credentials from Super Admin. Full gym management access.</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Setup</div>
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">⚙️</span>Gym Profile Setup</div>
+      <div class="nd-sub">Branding, logo, address, opening hours, social links</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">📍</span>Branches / Locations</div>
+      <div class="nd-sub">Multi-location support. Each branch has own schedule & staff.</div>
+      <div class="nd-tags"><span class="tag tag-ga">MULTI-BRANCH</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">💰</span>Membership Plans</div>
+      <div class="nd-sub">Configure plans: monthly, annual, corporate, family, day pass</div>
+      <div class="nd-tags"><span class="tag tag-ga">PRICING CONFIG</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Staff</div>
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">➕</span>Add Manager</div>
+      <div class="nd-sub">Role permissions, branch assignment, login auto-created</div>
+      <div class="nd-tags"><span class="tag tag-mgr">→ MANAGER NOTIFIED</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">➕</span>Add Trainer</div>
+      <div class="nd-sub">Specialization, certifications, schedule, bio</div>
+      <div class="nd-tags"><span class="tag tag-tr">→ TRAINER NOTIFIED</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">➕</span>Add Reception / Nutritionist</div>
+      <div class="nd-sub">Support roles with scoped permissions</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Reports</div>
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">📈</span>Revenue & Analytics</div>
+      <div class="nd-sub">MRR, member count, retention, trainer performance, class fill rate</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-ga">
+      <div class="nd-title"><span class="ic">🏷️</span>White-label (Enterprise)</div>
+      <div class="nd-sub">Custom domain, app name, color theme for the gym brand</div>
+      <div class="nd-tags"><span class="tag tag-sa">ENTERPRISE PLAN</span></div>
+    </div>
+
+  </div>
+
+  <!-- ══ MANAGER BODY ══ -->
+  <div style="background:#F5F2EC;padding:16px 12px;border-right:1px solid rgba(26,26,26,0.12);">
+
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">🔐</span>Manager Login</div>
+      <div class="nd-sub">Operational dashboard. Member, billing, schedule management.</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Lead CRM</div>
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">🎯</span>Lead Management</div>
+      <div class="nd-sub">Capture walk-ins, online inquiries, referrals. Track lead status.</div>
+      <div class="nd-tags"><span class="tag tag-mgr">CRM PIPELINE</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">📲</span>Convert Lead → Member</div>
+      <div class="nd-sub">Choose plan, sign digital waiver, process first payment</div>
+      <div class="nd-tags"><span class="tag tag-mgr">E-SIGNATURE</span><span class="tag tag-sh">STRIPE</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Onboarding</div>
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">👤</span>Register New Member</div>
+      <div class="nd-sub">Name, contact, emergency contact, photo, membership type</div>
+      <div class="nd-tags"><span class="tag tag-mb">→ LOGIN SENT TO MEMBER</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">🔗</span>Assign Trainer</div>
+      <div class="nd-sub">Link member to trainer. Chat channel auto-created.</div>
+      <div class="nd-tags"><span class="tag tag-tr">→ TRAINER NOTIFIED</span><span class="tag tag-mb">→ MEMBER NOTIFIED</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Operations</div>
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">💳</span>Fee & Billing Management</div>
+      <div class="nd-sub">Mark paid/unpaid, auto-dunning on failure, renewal reminders</div>
+      <div class="nd-tags"><span class="tag tag-sa">ADMIN VIEWS</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">📅</span>Class & PT Scheduling</div>
+      <div class="nd-sub">Group classes, personal training slots, capacity limits, waitlist</div>
+      <div class="nd-tags"><span class="tag tag-mb">MEMBERS CAN BOOK</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">📸</span>Attendance Tracking</div>
+      <div class="nd-sub">QR code check-in, biometric (optional), daily attendance log</div>
+      <div class="nd-tags"><span class="tag tag-mgr">QR SCAN</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">🏪</span>POS & Inventory</div>
+      <div class="nd-sub">Supplement sales, merchandise, locker rentals, add-ons</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mgr">
+      <div class="nd-title"><span class="ic">📋</span>Member Records</div>
+      <div class="nd-sub">Full history: fees, attendance, trainer, health, progress, notes</div>
+    </div>
+
+  </div>
+
+  <!-- ══ TRAINER BODY ══ -->
+  <div style="background:#F5F2EC;padding:16px 12px;border-right:1px solid rgba(26,26,26,0.12);">
+
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">🔐</span>Trainer Login</div>
+      <div class="nd-sub">View assigned members, chat, plans, health records, progress.</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Member View</div>
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">👥</span>Assigned Members List</div>
+      <div class="nd-sub">Overview of all members — status, last check-in, progress alert</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">🩺</span>Review Health Record</div>
+      <div class="nd-sub">BP, diabetes, heart conditions, injuries, medications, doctor notes</div>
+      <div class="nd-tags"><span class="tag tag-tr">READ-ONLY</span><span class="tag tag-mb">SUBMITTED BY MEMBER</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Coaching</div>
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">🏃</span>Create Exercise Plan</div>
+      <div class="nd-sub">Tailored workouts based on health record, goals, fitness level. Send as PDF or in-app.</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">🥗</span>Nutrition Guidance</div>
+      <div class="nd-sub">Meal plan recommendations, calorie targets, dietary restrictions</div>
+      <div class="nd-tags"><span class="tag tag-mb">VISIBLE TO MEMBER</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">💬</span>Chat + File Sharing</div>
+      <div class="nd-sub">Real-time messages, send files (PDFs, videos, images, plans)</div>
+      <div class="nd-tags"><span class="tag tag-tr">TEXT</span><span class="tag tag-tr">FILE</span><span class="tag tag-mb">MEMBER REPLIES</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">🖥️</span>Virtual Training Session</div>
+      <div class="nd-sub">Video call integration for online / hybrid members</div>
+      <div class="nd-tags"><span class="tag tag-tr">HYBRID MODEL</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Monitoring</div>
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">📊</span>View Weekly Progress</div>
+      <div class="nd-sub">Review member-submitted logs, photos, measurements. Add feedback.</div>
+      <div class="nd-tags"><span class="tag tag-tr">NOTIFIED ON SUBMIT</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">⚖️</span>Body Composition Tracking</div>
+      <div class="nd-sub">Weight, body fat %, muscle mass, BMI trends over time</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-tr">
+      <div class="nd-title"><span class="ic">🏆</span>Set Member Challenges</div>
+      <div class="nd-sub">Create 30-day challenges, target goals, tie to leaderboard</div>
+      <div class="nd-tags"><span class="tag tag-mb">MEMBER SEES</span></div>
+    </div>
+
+  </div>
+
+  <!-- ══ MEMBER BODY ══ -->
+  <div style="background:#F5F2EC;padding:16px 12px;border-right:1px solid rgba(26,26,26,0.12);">
+
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">📩</span>Receive Login Credentials</div>
+      <div class="nd-sub">Auto-sent after manager registers. Mobile app or web access.</div>
+      <div class="nd-tags"><span class="tag tag-mgr">CREATED BY MANAGER</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Onboarding</div>
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">✏️</span>Complete Profile</div>
+      <div class="nd-sub">Age, weight, height, goals, fitness level, profile photo</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb" style="border-color:#7C3AED;border-width:2px;">
+      <div class="nd-title"><span class="ic">❤️</span>Health Record (Core)</div>
+      <div class="nd-sub">Blood pressure, diabetes, heart conditions, injuries, medications, allergies, doctor notes</div>
+      <div class="nd-tags"><span class="tag tag-tr">→ TRAINER NOTIFIED</span><span class="tag tag-tr">INFORMS PLAN</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="lane-sec">Daily Use</div>
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">📱</span>Member Dashboard</div>
+      <div class="nd-sub">Membership status, upcoming classes, trainer info, quick actions</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">📅</span>Book Classes / PT</div>
+      <div class="nd-sub">Browse schedule, book slot, add to calendar, join waitlist</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">📷</span>QR Check-In</div>
+      <div class="nd-sub">Scan QR at entrance. Attendance auto-logged.</div>
+      <div class="nd-tags"><span class="tag tag-mgr">MANAGER SEES</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">💬</span>Chat with Trainer</div>
+      <div class="nd-sub">Messaging, receive plans, files, feedback, ask questions</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb" style="border-color:#7C3AED;border-width:2px;">
+      <div class="nd-title"><span class="ic">📊</span>Weekly Progress Log (Core)</div>
+      <div class="nd-sub">Weight, measurements, energy %, photos, notes. Every week.</div>
+      <div class="nd-tags"><span class="tag tag-tr">→ TRAINER NOTIFIED</span><span class="tag tag-sa">→ ADMIN SEES</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">🥗</span>Nutrition Log</div>
+      <div class="nd-sub">Daily food diary, calorie tracking, macro goals vs actuals</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">🏆</span>Gamification</div>
+      <div class="nd-sub">Points, badges, 30-day challenges, gym leaderboard, streaks</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd n-mb">
+      <div class="nd-title"><span class="ic">🎁</span>Referral Program</div>
+      <div class="nd-sub">Unique referral link → free month or discount reward on sign-up</div>
+    </div>
+
+  </div>
+
+  <!-- ══ AI AGENT BODY ══ -->
+  <div style="background:#F5F2EC;padding:16px 12px;">
+
+    <div class="lane-sec" style="margin-top:0;">In-App Agent</div>
+    <div class="nd" style="background:#FFFDF5;border:1.5px solid #FDE68A;">
+      <div class="nd-title" style="color:#92400E;"><span class="ic">🧠</span>In-App AI Chat</div>
+      <div class="nd-sub">Member opens AI chat inside app. Powered by n8n workflow. Context-aware (health, trainer, goals).</div>
+      <div class="nd-tags"><span class="tag tag-ai">n8n POWERED</span><span class="tag tag-mb">MEMBER USES</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd" style="background:#FFFDF5;border:1.5px solid #FDE68A;">
+      <div class="nd-title" style="color:#92400E;"><span class="ic">⚡</span>n8n Webhook Flow</div>
+      <div class="nd-sub">App → POST to n8n endpoint → AI processes → response returned to app</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd" style="background:#FFFDF5;border:1.5px solid #FDE68A;">
+      <div class="nd-title" style="color:#92400E;"><span class="ic">💡</span>AI Capabilities</div>
+      <div class="nd-sub">Fitness Q&A · Diet tips · Workout modifications · Motivation · Schedule help</div>
+    </div>
+
+    <div class="lane-sec" style="margin-top:16px;">Social Media Agent</div>
+    <div class="nd" style="background:#FFF8F8;border:1.5px solid #FECACA;">
+      <div class="nd-title" style="color:#991B1B;"><span class="ic">📱</span>WhatsApp / Instagram DM</div>
+      <div class="nd-sub">Prospect or member sends DM. n8n webhook triggered automatically.</div>
+      <div class="nd-tags"><span class="tag tag-warn">n8n POWERED</span></div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd" style="background:#FFF8F8;border:1.5px solid #FECACA;">
+      <div class="nd-title" style="color:#991B1B;"><span class="ic">⚡</span>Auto Response Flow</div>
+      <div class="nd-sub">Gym info, pricing, class schedules, booking links, lead capture</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd" style="background:#FFF8F8;border:1.5px solid #FECACA;">
+      <div class="nd-title" style="color:#991B1B;"><span class="ic">🎯</span>Lead Qualification</div>
+      <div class="nd-sub">Collects name, goal, budget → passes to Manager CRM if hot lead</div>
+      <div class="nd-tags"><span class="tag tag-mgr">→ MANAGER CRM</span></div>
+    </div>
+
+    <div class="lane-sec" style="margin-top:16px;">Smart Automation</div>
+    <div class="nd" style="background:#FFFDF5;border:1.5px solid #FDE68A;">
+      <div class="nd-title" style="color:#92400E;"><span class="ic">🔔</span>Automated Notifications</div>
+      <div class="nd-sub">Fee reminders, class reminders, progress nudges, birthday messages via WhatsApp / push / email</div>
+    </div>
+    <div class="arr">↓</div>
+
+    <div class="nd" style="background:#FFFDF5;border:1.5px solid #FDE68A;">
+      <div class="nd-title" style="color:#92400E;"><span class="ic">⌚</span>Wearable Integration</div>
+      <div class="nd-sub">Apple Health, Fitbit, Garmin data sync → enhances progress tracking</div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ═══ AI / INTEGRATION BAND ═══ -->
+<div class="ai-band" style="margin-top:20px;">
+  <div class="ai-band-head">
+    ⚙ INTEGRATION & INFRASTRUCTURE LAYER
+    <span>ALL TIERS · SCALES WITH TENANTS</span>
+  </div>
+  <div class="ai-grid">
+
+    <div class="ai-card">
+      <div class="ai-card-head">
+        <div class="ai-card-icon" style="background:rgba(99,102,241,0.15);">💳</div>
+        <div class="ai-card-title">Billing & Payments</div>
+      </div>
+      <div class="ai-card-sub">Stripe for SaaS subscriptions (gym → platform) and gym member billing. Automated dunning, failed payment retries, proration on plan upgrades.</div>
+      <div class="ai-tags">
+        <span class="ai-tag">Stripe</span>
+        <span class="ai-tag">Auto-dunning</span>
+        <span class="ai-tag">Invoices</span>
+        <span class="ai-tag">Multi-currency</span>
+      </div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-card-head">
+        <div class="ai-card-icon" style="background:rgba(16,185,129,0.15);">🔔</div>
+        <div class="ai-card-title">Notifications Engine</div>
+      </div>
+      <div class="ai-card-sub">Smart push notifications, SMS, email, and WhatsApp alerts. Fee reminders, class bookings, trainer messages, progress prompts, renewal warnings.</div>
+      <div class="ai-tags">
+        <span class="ai-tag">Push (FCM/APNs)</span>
+        <span class="ai-tag">WhatsApp API</span>
+        <span class="ai-tag">SMS</span>
+        <span class="ai-tag">Email (SMTP)</span>
+      </div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-card-head">
+        <div class="ai-card-icon" style="background:rgba(245,158,11,0.15);">🎬</div>
+        <div class="ai-card-title">Video Workout Library</div>
+      </div>
+      <div class="ai-card-sub">Upload and categorize workout videos. Members can browse, follow along, and log completed sessions. Supports online-only / virtual members.</div>
+      <div class="ai-tags">
+        <span class="ai-tag">Video streaming</span>
+        <span class="ai-tag">Categories</span>
+        <span class="ai-tag">Offline mode</span>
+        <span class="ai-tag">Hybrid model</span>
+      </div>
+    </div>
+
+    <div class="ai-card">
+      <div class="ai-card-head">
+        <div class="ai-card-icon" style="background:rgba(239,68,68,0.15);">🔒</div>
+        <div class="ai-card-title">Multi-Tenancy & Security</div>
+      </div>
+      <div class="ai-card-sub">Complete data isolation per gym tenant. Role-based access control (RBAC). GDPR-compliant data handling. Feature gating per subscription plan. Audit logs.</div>
+      <div class="ai-tags">
+        <span class="ai-tag">Tenant isolation</span>
+        <span class="ai-tag">RBAC</span>
+        <span class="ai-tag">GDPR</span>
+        <span class="ai-tag">Audit logs</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ ROLES SUMMARY STRIP ═══ -->
+<div class="roles-strip">
+  <div class="rc" style="border-color:#E85D04;background:#FFFAF7;">
+    <div class="rc-title" style="color:#C44D02;">👑 Super Admin (You)</div>
+    <ul>
+      <li>Register & manage gyms</li>
+      <li>Subscription plans & billing</li>
+      <li>Revoke / suspend tenants</li>
+      <li>Platform-wide analytics</li>
+      <li>Feature flags per plan</li>
+    </ul>
+  </div>
+  <div class="rc" style="border-color:#FB923C;background:#FFFAF5;">
+    <div class="rc-title" style="color:#C44D02;">🏢 Gym Admin</div>
+    <ul>
+      <li>Gym setup & branding</li>
+      <li>Add managers & trainers</li>
+      <li>Membership plans config</li>
+      <li>Multi-branch management</li>
+      <li>Revenue & reports</li>
+    </ul>
+  </div>
+  <div class="rc" style="border-color:#3B82F6;background:#F5FAFF;">
+    <div class="rc-title" style="color:#1D4ED8;">🗂 Manager</div>
+    <ul>
+      <li>Lead CRM & conversion</li>
+      <li>Register & assign members</li>
+      <li>Fee & billing management</li>
+      <li>Class scheduling & POS</li>
+      <li>QR attendance tracking</li>
+    </ul>
+  </div>
+  <div class="rc" style="border-color:#10B981;background:#F3FDF8;">
+    <div class="rc-title" style="color:#047857;">🏋️ Trainer</div>
+    <ul>
+      <li>View health records</li>
+      <li>Create exercise & nutrition plans</li>
+      <li>Chat + file sharing</li>
+      <li>Virtual training sessions</li>
+      <li>Monitor weekly progress</li>
+    </ul>
+  </div>
+  <div class="rc" style="border-color:#A855F7;background:#FAF8FF;">
+    <div class="rc-title" style="color:#6D28D9;">👤 Member</div>
+    <ul>
+      <li>Health record & profile</li>
+      <li>Book classes & QR check-in</li>
+      <li>Chat with trainer</li>
+      <li>Weekly progress log</li>
+      <li>Nutrition, gamification, AI agent</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>

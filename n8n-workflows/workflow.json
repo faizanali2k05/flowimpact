@@ -1,0 +1,452 @@
+{
+  "name": "GymPro - App Automations, AI Chat, and Social AI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gympro/ai-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1f38b5a5-6766-4d73-a6d5-21b3d99b8021",
+      "name": "Webhook - AI Chat",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst message = String(body.message ?? '').trim();\nif (!message) {\n  throw new Error('message is required');\n}\n\nreturn [{\n  json: {\n    userId: body.userId,\n    memberId: body.memberId,\n    chatId: body.chatId,\n    message,\n    context: body.context ?? {},\n    prompt: [\n      'You are GymPro AI, a concise fitness assistant inside a gym app.',\n      'Use the member context when available.',\n      'Do not diagnose medical conditions. If health risk appears, recommend speaking to a qualified professional or trainer.',\n      `Member context: ${JSON.stringify(body.context ?? {})}`,\n      `User question: ${message}`\n    ].join('\\n')\n  }\n}];"
+      },
+      "id": "8a3c9f75-0750-4620-a2f0-877f1f823d76",
+      "name": "Build AI Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 120]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AI_CHAT_API_URL}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.AI_CHAT_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": $json.prompt,\n  \"metadata\": {\n    \"userId\": $json.userId,\n    \"memberId\": $json.memberId,\n    \"chatId\": $json.chatId\n  }\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "6db1e073-95e2-4441-bf77-719737d60f8e",
+      "name": "Call AI Provider - App",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 120],
+      "notes": "Set AI_CHAT_API_URL and AI_CHAT_API_KEY in n8n environment variables, or replace this node with your preferred n8n AI Agent/OpenAI node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json;\nconst reply = ai.reply ?? ai.output_text ?? ai.output ?? ai.text ?? ai.message ?? 'I could not generate a response right now.';\n\nreturn [{\n  json: {\n    reply,\n    disclaimer: 'Fitness guidance only. For pain, injury, medications, or medical conditions, consult a qualified professional.',\n    source: 'gympro-ai'\n  }\n}];"
+      },
+      "id": "c5c98513-1bdb-40f1-8fdd-d3648089aa50",
+      "name": "Format Mobile Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1020, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}",
+        "options": {}
+      },
+      "id": "3c56e440-f7ef-4f35-b28c-3f47d8a9f19e",
+      "name": "Respond to App",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1260, 120]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gympro/app-event",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "98a40b14-a0a9-43ff-a38a-a196db909bd5",
+      "name": "Webhook - App Event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst eventType = body.eventType;\nconst data = body.data ?? {};\nconst pushTokens = Array.isArray(body.pushTokens) ? body.pushTokens : [];\n\nconst templates = {\n  member_created: {\n    title: 'Welcome to GymPro',\n    body: `Your gym account is ready${data.temporaryPassword ? '. Please change your password after login.' : '.'}`\n  },\n  trainer_assigned: {\n    title: 'Trainer assigned',\n    body: `${data.trainerName ?? 'Your trainer'} has been assigned to ${data.memberName ?? 'the member'}.`\n  },\n  health_record_updated: {\n    title: 'Health record updated',\n    body: `${data.memberName ?? 'A member'} updated health information.`\n  },\n  progress_submitted: {\n    title: 'Progress submitted',\n    body: `${data.memberName ?? 'A member'} submitted a weekly progress log.`\n  },\n  fee_updated: {\n    title: 'Fee status updated',\n    body: `${data.memberName ?? 'Member'} is marked ${data.status ?? 'updated'}.`\n  },\n  fee_due_reminder: {\n    title: 'Fee reminder',\n    body: `Your gym fee is due${data.dueDate ? ` on ${data.dueDate}` : ''}.`\n  }\n};\n\nconst template = templates[eventType] ?? {\n  title: 'GymPro update',\n  body: 'You have a new update in GymPro.'\n};\n\nreturn [{\n  json: {\n    ok: true,\n    eventType,\n    actorId: body.actorId,\n    gymId: body.gymId,\n    memberId: body.memberId,\n    trainerId: body.trainerId,\n    pushTokens,\n    notification: template,\n    audit: {\n      eventType,\n      actorId: body.actorId,\n      gymId: body.gymId,\n      memberId: body.memberId,\n      trainerId: body.trainerId,\n      data,\n      createdAt: new Date().toISOString()\n    }\n  }\n}];"
+      },
+      "id": "0f36f5d8-3d33-443d-bbcf-d64db46af641",
+      "name": "Build Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 420]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "a9d6b13a-644c-4d33-950c-e459f11d9a74",
+              "leftValue": "={{$json.pushTokens.length}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "106423e1-e604-40a5-b0d7-965c406cf314",
+      "name": "Has Push Tokens?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [760, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://exp.host/--/api/v2/push/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json.pushTokens.map((token) => ({\n  to: token,\n  title: $json.notification.title,\n  body: $json.notification.body,\n  data: {\n    eventType: $json.eventType,\n    memberId: $json.memberId,\n    trainerId: $json.trainerId\n  }\n}))}}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "9327af0d-79fa-4521-90db-09f44aa870b7",
+      "name": "Send Expo Push",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 340],
+      "notes": "For production, store Expo push tokens in your database and pass them to this workflow, or add a database lookup before this node."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": true,\n  \"eventType\": $json.eventType,\n  \"message\": \"GymPro event processed\",\n  \"notification\": $json.notification\n}",
+        "options": {}
+      },
+      "id": "a88fd537-cc49-4c39-8348-345a6144d4d5",
+      "name": "Respond - No Push",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1020, 520]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": true,\n  \"message\": \"GymPro event processed and push sent\",\n  \"expoResponse\": $json\n}",
+        "options": {}
+      },
+      "id": "d5912d04-f2b6-4493-93d6-1a5d97e10514",
+      "name": "Respond - Push Sent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1260, 340]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gympro/social-inbound",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "cd3bc848-c259-460a-a3aa-bb520e0d8e81",
+      "name": "Webhook - Social Inbound",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 760]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst channel = String(body.channel ?? '').toLowerCase();\nconst message = String(body.message ?? '').trim();\nif (!channel || !message) {\n  throw new Error('channel and message are required');\n}\n\nreturn [{\n  json: {\n    channel,\n    from: body.from,\n    message,\n    replyUrl: body.replyUrl,\n    metadata: body.metadata ?? {},\n    prompt: [\n      'You are GymPro social media assistant.',\n      'Answer gym leads clearly and briefly.',\n      'You can answer pricing, timing, location, trainer availability, trial visit, and membership questions.',\n      'If the user wants to join, ask for name, phone, goal, and preferred visit time.',\n      `Channel: ${channel}`,\n      `User message: ${message}`\n    ].join('\\n')\n  }\n}];"
+      },
+      "id": "c43750e9-7996-4b0d-a360-483ff7c838e2",
+      "name": "Normalize Social Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 760]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AI_CHAT_API_URL}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.AI_CHAT_API_KEY}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": $json.prompt,\n  \"metadata\": {\n    \"channel\": $json.channel,\n    \"from\": $json.from\n  }\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "f83e5129-7e86-476d-b158-b15f4c851f35",
+      "name": "Call AI Provider - Social",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 760],
+      "notes": "Replace with n8n AI Agent/OpenAI node if preferred. Keep provider keys in n8n credentials or environment variables."
+    },
+    {
+      "parameters": {
+        "jsCode": "const ai = $json;\nconst source = $('Normalize Social Message').first().json;\nconst reply = ai.reply ?? ai.output_text ?? ai.output ?? ai.text ?? ai.message ?? 'Thanks for messaging GymPro. Our team will reply shortly.';\n\nlet payload;\nif (source.channel === 'whatsapp') {\n  payload = {\n    messaging_product: 'whatsapp',\n    to: source.from,\n    type: 'text',\n    text: { body: reply }\n  };\n} else if (source.channel === 'instagram') {\n  payload = {\n    recipient: { id: source.from },\n    message: { text: reply }\n  };\n} else {\n  payload = { to: source.from, text: reply };\n}\n\nreturn [{\n  json: {\n    channel: source.channel,\n    replyUrl: source.replyUrl,\n    reply,\n    payload\n  }\n}];"
+      },
+      "id": "f84689dc-215d-491f-8d9f-6e30e3a74efd",
+      "name": "Build Platform Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1020, 760]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$json.replyUrl || $env.SOCIAL_REPLY_URL}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.META_ACCESS_TOKEN}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json.payload}}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "ae1e0d72-5b9f-45df-8591-45d4a87bf0ab",
+      "name": "Reply on Same Platform",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 760],
+      "notes": "For WhatsApp and Instagram, configure Meta webhooks and tokens. This starter expects replyUrl or SOCIAL_REPLY_URL plus META_ACCESS_TOKEN."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"ok\": true,\n  \"message\": \"Social message processed\",\n  \"reply\": $('Build Platform Reply').first().json.reply\n}",
+        "options": {}
+      },
+      "id": "5d1ecf88-3f96-4596-b64d-85191d547e70",
+      "name": "Respond to Social Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1540, 760]
+    }
+  ],
+  "connections": {
+    "Webhook - AI Chat": {
+      "main": [
+        [
+          {
+            "node": "Build AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "Call AI Provider - App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call AI Provider - App": {
+      "main": [
+        [
+          {
+            "node": "Format Mobile Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Mobile Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - App Event": {
+      "main": [
+        [
+          {
+            "node": "Build Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Notification": {
+      "main": [
+        [
+          {
+            "node": "Has Push Tokens?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Push Tokens?": {
+      "main": [
+        [
+          {
+            "node": "Send Expo Push",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond - No Push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Expo Push": {
+      "main": [
+        [
+          {
+            "node": "Respond - Push Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Social Inbound": {
+      "main": [
+        [
+          {
+            "node": "Normalize Social Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Social Message": {
+      "main": [
+        [
+          {
+            "node": "Call AI Provider - Social",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call AI Provider - Social": {
+      "main": [
+        [
+          {
+            "node": "Build Platform Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Platform Reply": {
+      "main": [
+        [
+          {
+            "node": "Reply on Same Platform",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply on Same Platform": {
+      "main": [
+        [
+          {
+            "node": "Respond to Social Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "gympro-single-template"
+}

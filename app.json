@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "GymPro",
+    "slug": "gympro-mobile",
+    "scheme": "gympro",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gympro.mobile"
+    },
+    "android": {
+      "package": "com.gympro.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#101114"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}
