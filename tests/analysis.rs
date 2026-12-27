@@ -328,3 +328,26 @@ fn long_chain_uses_compact_iterative_evidence() {
     assert_eq!(path.len(), count);
     assert_eq!(path[0], "0");
 }
+
+#[test]
+fn n8n_bounds_identifiers_before_expanding_connections() {
+    let limits = Limits {
+        max_name_bytes: 8,
+        ..Limits::default()
+    };
+    let invalid_id = json!({
+        "nodes": [{"id": "a".repeat(100), "name": "A", "type": "task"}]
+    });
+    assert!(matches!(
+        parse(&invalid_id.to_string(), Format::N8n, &limits),
+        Err(LoadError::InvalidN8nId)
+    ));
+    let invalid_channel = json!({
+        "nodes": [{"id": "a", "name": "A", "type": "task"}],
+        "connections": {"A": {"oversized-channel": [[{"node":"A","type":"main","index":0}]]}}
+    });
+    assert!(matches!(
+        parse(&invalid_channel.to_string(), Format::N8n, &limits),
+        Err(LoadError::InvalidN8nChannel)
+    ));
+}

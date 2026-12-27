@@ -15,7 +15,8 @@ pub enum Format {
     N8n,
 }
 
-/// Failure to load a workflow. Error text does not include raw JSON values.
+/// Failure to load a workflow. JSON parse errors omit raw values; n8n name
+/// lookup errors include the bounded name.
 #[derive(Debug)]
 pub enum LoadError {
     InputTooLarge { limit: usize },
@@ -23,6 +24,8 @@ pub enum LoadError {
     TooManyEdges { limit: usize },
     InvalidJson { line: usize, column: usize },
     InvalidN8nName,
+    InvalidN8nId,
+    InvalidN8nChannel,
     DuplicateN8nName { name: String },
     UnknownN8nNode { name: String },
     PortIndexOverflow,
@@ -42,6 +45,8 @@ impl fmt::Display for LoadError {
                 )
             }
             Self::InvalidN8nName => f.write_str("invalid or oversized n8n node name"),
+            Self::InvalidN8nId => f.write_str("invalid or oversized n8n node ID"),
+            Self::InvalidN8nChannel => f.write_str("invalid or oversized n8n port channel"),
             Self::DuplicateN8nName { name } => write!(f, "duplicate n8n node name {name:?}"),
             Self::UnknownN8nNode { name } => write!(f, "unknown n8n connection node {name:?}"),
             Self::PortIndexOverflow => f.write_str("n8n output index exceeds u32"),
@@ -52,11 +57,14 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
+type N8nSlots = Vec<Option<Vec<N8nTarget>>>;
+type N8nChannels = BTreeMap<String, N8nSlots>;
+
 #[derive(Deserialize)]
 struct N8nExport {
     nodes: Vec<N8nNode>,
     #[serde(default)]
-    connections: BTreeMap<String, BTreeMap<String, Vec<Option<Vec<N8nTarget>>>>>,
+    connections: BTreeMap<String, N8nChannels>,
     #[serde(default)]
     settings: Value,
 }
@@ -144,6 +152,10 @@ fn from_n8n(export: N8nExport, limits: &Limits) -> Result<Workflow, LoadError> {
             return Err(LoadError::InvalidN8nName);
         }
         let id = node.id.unwrap_or_else(|| node.name.clone());
+        // Bound IDs before they can be cloned into multiple edges.
+        if !valid_name(&id, limits) {
+            return Err(LoadError::InvalidN8nId);
+        }
         if names.insert(node.name.clone(), id.clone()).is_some() {
             return Err(LoadError::DuplicateN8nName { name: node.name });
         }
@@ -175,9 +187,16 @@ fn from_n8n(export: N8nExport, limits: &Limits) -> Result<Workflow, LoadError> {
     for (from, channels) in export.connections {
         let source = lookup(&from)?;
         for (channel, slots) in channels {
+            // Bound channel keys before repeating them in edges.
+            if !valid_name(&channel, limits) {
+                return Err(LoadError::InvalidN8nChannel);
+            }
             for (index, targets) in slots.into_iter().enumerate() {
                 let index = u32::try_from(index).map_err(|_| LoadError::PortIndexOverflow)?;
                 for target in targets.into_iter().flatten() {
+                    if !valid_name(&target.channel, limits) {
+                        return Err(LoadError::InvalidN8nChannel);
+                    }
                     if edges.len() >= limits.max_edges {
                         return Err(LoadError::TooManyEdges {
                             limit: limits.max_edges,
