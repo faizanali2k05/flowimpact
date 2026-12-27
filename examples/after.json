@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {"id": "webhook", "kind": "trigger"},
+    {"id": "validate", "kind": "validation", "config": {"mode": "lenient"}},
+    {"id": "database", "kind": "database"},
+    {"id": "email", "kind": "notification"}
+  ],
+  "edges": [
+    {"from": "webhook", "to": "validate"},
+    {"from": "validate", "to": "database"},
+    {"from": "validate", "to": "email"}
+  ]
+}
