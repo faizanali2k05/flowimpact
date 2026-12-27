@@ -66,7 +66,11 @@ pub fn check_policy(
     for node in &workflow.nodes {
         present.insert(node.kind.as_str());
         if policy.forbidden_kinds.contains(&node.kind) {
-            violations.push(violation(PolicyCode::ForbiddenKind, Some(&node.id), Some(&node.kind)));
+            violations.push(violation(
+                PolicyCode::ForbiddenKind,
+                Some(&node.id),
+                Some(&node.kind),
+            ));
         }
         if policy.reject_disabled_nodes && node.disabled {
             violations.push(violation(PolicyCode::DisabledNode, Some(&node.id), None));

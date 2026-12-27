@@ -153,7 +153,11 @@ pub fn validate(workflow: &Workflow, limits: &Limits) -> Vec<Diagnostic> {
         if !valid_name(&node.kind, limits) {
             issues.push(issue(IssueCode::InvalidNodeKind, id, None));
         }
-        if node.label.as_deref().is_some_and(|l| !valid_name(l, limits)) {
+        if node
+            .label
+            .as_deref()
+            .is_some_and(|l| !valid_name(l, limits))
+        {
             issues.push(issue(IssueCode::InvalidNodeLabel, id, None));
         }
     }
@@ -174,7 +178,11 @@ pub fn validate(workflow: &Workflow, limits: &Limits) -> Vec<Diagnostic> {
             issues.push(issue(IssueCode::DuplicateEdge, None, Some(edge)));
         }
         if !ids.contains(edge.from.as_str()) {
-            issues.push(issue(IssueCode::MissingSource, Some(&edge.from), Some(edge)));
+            issues.push(issue(
+                IssueCode::MissingSource,
+                Some(&edge.from),
+                Some(edge),
+            ));
         }
         if !ids.contains(edge.to.as_str()) {
             issues.push(issue(IssueCode::MissingTarget, Some(&edge.to), Some(edge)));

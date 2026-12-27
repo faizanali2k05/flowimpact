@@ -36,7 +36,10 @@ impl fmt::Display for LoadError {
             Self::TooManyNodes { limit } => write!(f, "workflow exceeds {limit} nodes"),
             Self::TooManyEdges { limit } => write!(f, "workflow exceeds {limit} edges"),
             Self::InvalidJson { line, column } => {
-                write!(f, "invalid JSON or unsupported input schema at line {line}, column {column}")
+                write!(
+                    f,
+                    "invalid JSON or unsupported input schema at line {line}, column {column}"
+                )
             }
             Self::InvalidN8nName => f.write_str("invalid or oversized n8n node name"),
             Self::DuplicateN8nName { name } => write!(f, "duplicate n8n node name {name:?}"),
@@ -104,7 +107,9 @@ fn json_error(err: serde_json::Error) -> LoadError {
 
 fn parse_bytes(input: &[u8], format: Format, limits: &Limits) -> Result<Workflow, LoadError> {
     if input.len() > limits.max_bytes {
-        return Err(LoadError::InputTooLarge { limit: limits.max_bytes });
+        return Err(LoadError::InputTooLarge {
+            limit: limits.max_bytes,
+        });
     }
     let workflow = match format {
         Format::Generic => serde_json::from_slice(input).map_err(json_error)?,
@@ -114,17 +119,23 @@ fn parse_bytes(input: &[u8], format: Format, limits: &Limits) -> Result<Workflow
         }
     };
     if workflow.nodes.len() > limits.max_nodes {
-        return Err(LoadError::TooManyNodes { limit: limits.max_nodes });
+        return Err(LoadError::TooManyNodes {
+            limit: limits.max_nodes,
+        });
     }
     if workflow.edges.len() > limits.max_edges {
-        return Err(LoadError::TooManyEdges { limit: limits.max_edges });
+        return Err(LoadError::TooManyEdges {
+            limit: limits.max_edges,
+        });
     }
     Ok(workflow)
 }
 
 fn from_n8n(export: N8nExport, limits: &Limits) -> Result<Workflow, LoadError> {
     if export.nodes.len() > limits.max_nodes {
-        return Err(LoadError::TooManyNodes { limit: limits.max_nodes });
+        return Err(LoadError::TooManyNodes {
+            limit: limits.max_nodes,
+        });
     }
     let mut names = BTreeMap::new();
     let mut nodes = Vec::with_capacity(export.nodes.len());
@@ -153,9 +164,12 @@ fn from_n8n(export: N8nExport, limits: &Limits) -> Result<Workflow, LoadError> {
         if !valid_name(name, limits) {
             return Err(LoadError::InvalidN8nName);
         }
-        names.get(name).cloned().ok_or_else(|| LoadError::UnknownN8nNode {
-            name: name.to_owned(),
-        })
+        names
+            .get(name)
+            .cloned()
+            .ok_or_else(|| LoadError::UnknownN8nNode {
+                name: name.to_owned(),
+            })
     };
     let mut edges = Vec::new();
     for (from, channels) in export.connections {
@@ -165,17 +179,29 @@ fn from_n8n(export: N8nExport, limits: &Limits) -> Result<Workflow, LoadError> {
                 let index = u32::try_from(index).map_err(|_| LoadError::PortIndexOverflow)?;
                 for target in targets.into_iter().flatten() {
                     if edges.len() >= limits.max_edges {
-                        return Err(LoadError::TooManyEdges { limit: limits.max_edges });
+                        return Err(LoadError::TooManyEdges {
+                            limit: limits.max_edges,
+                        });
                     }
                     edges.push(Edge {
                         from: source.clone(),
                         to: lookup(&target.node)?,
-                        from_port: Port { channel: channel.clone(), index },
-                        to_port: Port { channel: target.channel, index: target.index },
+                        from_port: Port {
+                            channel: channel.clone(),
+                            index,
+                        },
+                        to_port: Port {
+                            channel: target.channel,
+                            index: target.index,
+                        },
                     });
                 }
             }
         }
     }
-    Ok(Workflow { nodes, edges, settings: export.settings })
+    Ok(Workflow {
+        nodes,
+        edges,
+        settings: export.settings,
+    })
 }

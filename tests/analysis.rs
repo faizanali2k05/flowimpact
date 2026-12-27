@@ -1,6 +1,6 @@
 use flowimpact::{
-    check_policy, compare, parse, read, validate, ChangeKind, Edge, Format, IssueCode,
-    Limits, LoadError, Node, NodeField, Policy, PolicyCode, Port, Snapshot, Workflow,
+    check_policy, compare, parse, read, validate, ChangeKind, Edge, Format, IssueCode, Limits,
+    LoadError, Node, NodeField, Policy, PolicyCode, Port, Snapshot, Workflow,
 };
 use serde_json::{json, Value};
 
@@ -33,16 +33,27 @@ fn graph(ids: &[&str], edges: &[(&str, &str)]) -> Workflow {
 
 #[test]
 fn downstream_paths_are_shortest_and_unrelated_nodes_ignored() {
-    let before = graph(&["a", "b", "c", "d", "unrelated"], &[("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")]);
+    let before = graph(
+        &["a", "b", "c", "d", "unrelated"],
+        &[("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")],
+    );
     let mut after = before.clone();
     after.nodes[0].config = json!({"secret": "fixture-secret-never-in-report"});
     let report = compare(&before, &after, &Limits::default()).unwrap();
     assert_eq!(report.node_changes.len(), 1);
-    assert_eq!(report.node_changes[0].fields, vec![NodeField::Configuration]);
+    assert_eq!(
+        report.node_changes[0].fields,
+        vec![NodeField::Configuration]
+    );
     assert_eq!(report.impacts.len(), 4);
-    assert_eq!(report.path_to("d", Snapshot::After), Some(vec!["a".into(), "b".into(), "d".into()]));
+    assert_eq!(
+        report.path_to("d", Snapshot::After),
+        Some(vec!["a".into(), "b".into(), "d".into()])
+    );
     assert_eq!(report.path_to("unrelated", Snapshot::After), None);
-    assert!(!serde_json::to_string(&report).unwrap().contains("fixture-secret-never-in-report"));
+    assert!(!serde_json::to_string(&report)
+        .unwrap()
+        .contains("fixture-secret-never-in-report"));
 }
 
 #[test]
@@ -56,10 +67,15 @@ fn deterministic_for_reordered_inputs_and_json_keys() {
     shuffled_before.edges.reverse();
     after.nodes.reverse();
     after.edges.reverse();
-    assert_eq!(expected, compare(&shuffled_before, &after, &Limits::default()).unwrap());
+    assert_eq!(
+        expected,
+        compare(&shuffled_before, &after, &Limits::default()).unwrap()
+    );
     let mut equivalent = after.clone();
     equivalent.nodes[2].config = serde_json::from_str(r#"{"a":1,"b":2}"#).unwrap();
-    assert!(!compare(&after, &equivalent, &Limits::default()).unwrap().has_changes());
+    assert!(!compare(&after, &equivalent, &Limits::default())
+        .unwrap()
+        .has_changes());
 }
 
 #[test]
@@ -71,7 +87,10 @@ fn edge_changes_use_exact_ports_and_target_roots() {
     let report = compare(&before, &after, &Limits::default()).unwrap();
     assert_eq!(report.edge_changes.len(), 3);
     assert_eq!(report.node_changes.len(), 0);
-    assert_eq!(report.path_to("c", Snapshot::Before), Some(vec!["b".into(), "c".into()]));
+    assert_eq!(
+        report.path_to("c", Snapshot::Before),
+        Some(vec!["b".into(), "c".into()])
+    );
     assert_eq!(report.path_to("d", Snapshot::After), Some(vec!["d".into()]));
     assert_eq!(report.path_to("a", Snapshot::After), None);
 }
@@ -82,9 +101,15 @@ fn removed_nodes_and_edges_use_old_topology() {
     let after = graph(&["b", "c"], &[("b", "c")]);
     let report = compare(&before, &after, &Limits::default()).unwrap();
     assert_eq!(report.node_changes[0].change, ChangeKind::Removed);
-    assert_eq!(report.path_to("a", Snapshot::Before), Some(vec!["a".into()]));
+    assert_eq!(
+        report.path_to("a", Snapshot::Before),
+        Some(vec!["a".into()])
+    );
     assert_eq!(report.path_to("a", Snapshot::After), None);
-    assert_eq!(report.path_to("c", Snapshot::After), Some(vec!["b".into(), "c".into()]));
+    assert_eq!(
+        report.path_to("c", Snapshot::After),
+        Some(vec!["b".into(), "c".into()])
+    );
 }
 
 #[test]
@@ -97,7 +122,10 @@ fn every_witness_stays_within_its_snapshot_even_for_cycles() {
         for impact in &report.impacts {
             if let Some(path) = report.path_to(&impact.id, side) {
                 for pair in path.windows(2) {
-                    assert!(graph.edges.iter().any(|edge| edge.from == pair[0] && edge.to == pair[1]));
+                    assert!(graph
+                        .edges
+                        .iter()
+                        .any(|edge| edge.from == pair[0] && edge.to == pair[1]));
                 }
                 assert_eq!(path.last(), Some(&impact.id));
             }
@@ -122,7 +150,12 @@ fn malformed_graphs_fail_with_structural_diagnostics() {
     let mut after = graph(&["a", "a"], &[("a", "missing"), ("a", "missing")]);
     after.nodes.push(node(""));
     let diagnostics = validate(&after, &Limits::default());
-    for code in [IssueCode::DuplicateNodeId, IssueCode::DuplicateEdge, IssueCode::MissingTarget, IssueCode::InvalidNodeId] {
+    for code in [
+        IssueCode::DuplicateNodeId,
+        IssueCode::DuplicateEdge,
+        IssueCode::MissingTarget,
+        IssueCode::InvalidNodeId,
+    ] {
         assert!(diagnostics.iter().any(|issue| issue.code == code));
     }
     let err = compare(&before, &after, &Limits::default()).unwrap_err();
@@ -144,13 +177,21 @@ fn n8n_layout_changes_ignored_but_renames_are_semantic() {
     cosmetic["nodes"][0]["notes"] = json!("new");
     let parse_n8n = |v: &Value| parse(&v.to_string(), Format::N8n, &Limits::default()).unwrap();
     let original = parse_n8n(&before);
-    assert!(!compare(&original, &parse_n8n(&cosmetic), &Limits::default()).unwrap().has_changes());
+    assert!(
+        !compare(&original, &parse_n8n(&cosmetic), &Limits::default())
+            .unwrap()
+            .has_changes()
+    );
     cosmetic["nodes"][0]["name"] = json!("Renamed");
-    cosmetic["connections"] = json!({"Renamed": {"main": [[{"node": "B", "type": "main", "index": 0}]]}});
+    cosmetic["connections"] =
+        json!({"Renamed": {"main": [[{"node": "B", "type": "main", "index": 0}]]}});
     let report = compare(&original, &parse_n8n(&cosmetic), &Limits::default()).unwrap();
     assert_eq!(report.node_changes[0].fields, vec![NodeField::Label]);
     assert!(report.edge_changes.is_empty());
-    assert_eq!(report.path_to("id-b", Snapshot::After), Some(vec!["id-a".into(), "id-b".into()]));
+    assert_eq!(
+        report.path_to("id-b", Snapshot::After),
+        Some(vec!["id-a".into(), "id-b".into()])
+    );
 }
 
 #[test]
@@ -162,31 +203,75 @@ fn n8n_multichannel_ports_and_sparse_outputs() {
     let workflow = parse(&export.to_string(), Format::N8n, &Limits::default()).unwrap();
     assert_eq!(workflow.edges[0].from, "a");
     assert_eq!(workflow.edges[0].to, "B");
-    assert_eq!(workflow.edges[0].from_port, Port { channel: "ai_tool".into(), index: 1 });
+    assert_eq!(
+        workflow.edges[0].from_port,
+        Port {
+            channel: "ai_tool".into(),
+            index: 1
+        }
+    );
     assert_eq!(workflow.edges[0].to_port.index, 2);
 }
 
 #[test]
 fn n8n_ambiguity_and_dangling_references_fail() {
-    let ambiguous = r#"{"nodes":[{"id":"a","name":"same","type":"x"},{"id":"b","name":"same","type":"x"}]}"#;
-    assert!(matches!(parse(ambiguous, Format::N8n, &Limits::default()), Err(LoadError::DuplicateN8nName { .. })));
+    let ambiguous =
+        r#"{"nodes":[{"id":"a","name":"same","type":"x"},{"id":"b","name":"same","type":"x"}]}"#;
+    assert!(matches!(
+        parse(ambiguous, Format::N8n, &Limits::default()),
+        Err(LoadError::DuplicateN8nName { .. })
+    ));
     let dangling = r#"{"nodes":[{"id":"a","name":"A","type":"x"}],"connections":{"A":{"main":[[{"node":"B","type":"main","index":0}]]}}}"#;
-    assert!(matches!(parse(dangling, Format::N8n, &Limits::default()), Err(LoadError::UnknownN8nNode { .. })));
+    assert!(matches!(
+        parse(dangling, Format::N8n, &Limits::default()),
+        Err(LoadError::UnknownN8nNode { .. })
+    ));
 }
 
 #[test]
 fn input_size_and_graph_limits_are_enforced() {
-    let limits = Limits { max_bytes: 8, ..Limits::default() };
-    assert!(matches!(read(r#"{"nodes":[]}"#.as_bytes(), Format::Generic, &limits), Err(LoadError::InputTooLarge { limit: 8 })));
-    let limits = Limits { max_nodes: 0, ..Limits::default() };
-    assert!(matches!(parse(r#"{"nodes":[{"id":"a","kind":"task"}]}"#, Format::Generic, &limits), Err(LoadError::TooManyNodes { limit: 0 })));
-    let limits = Limits { max_edges: 0, ..Limits::default() };
-    assert!(matches!(parse(include_str!("../examples/n8n-before.json"), Format::N8n, &limits), Err(LoadError::TooManyEdges { limit: 0 })));
+    let limits = Limits {
+        max_bytes: 8,
+        ..Limits::default()
+    };
+    assert!(matches!(
+        read(r#"{"nodes":[]}"#.as_bytes(), Format::Generic, &limits),
+        Err(LoadError::InputTooLarge { limit: 8 })
+    ));
+    let limits = Limits {
+        max_nodes: 0,
+        ..Limits::default()
+    };
+    assert!(matches!(
+        parse(
+            r#"{"nodes":[{"id":"a","kind":"task"}]}"#,
+            Format::Generic,
+            &limits
+        ),
+        Err(LoadError::TooManyNodes { limit: 0 })
+    ));
+    let limits = Limits {
+        max_edges: 0,
+        ..Limits::default()
+    };
+    assert!(matches!(
+        parse(
+            include_str!("../examples/n8n-before.json"),
+            Format::N8n,
+            &limits
+        ),
+        Err(LoadError::TooManyEdges { limit: 0 })
+    ));
 }
 
 #[test]
 fn invalid_json_errors_do_not_echo_values() {
-    let error = parse(r#"{"nodes":"sensitive-test-string"}"#, Format::Generic, &Limits::default()).unwrap_err();
+    let error = parse(
+        r#"{"nodes":"sensitive-test-string"}"#,
+        Format::Generic,
+        &Limits::default(),
+    )
+    .unwrap_err();
     assert!(!error.to_string().contains("sensitive-test-string"));
 }
 
@@ -202,12 +287,25 @@ fn policy_detects_cycles_fanout_kinds_and_disabled_nodes() {
         reject_disabled_nodes: true,
     };
     assert!(validate(&work, &Limits::default()).is_empty());
-    assert!(check_policy(&work, &Policy::default(), &Limits::default()).unwrap().is_empty());
+    assert!(check_policy(&work, &Policy::default(), &Limits::default())
+        .unwrap()
+        .is_empty());
     let violations = check_policy(&work, &policy, &Limits::default()).unwrap();
-    for code in [PolicyCode::ForbiddenKind, PolicyCode::MissingRequiredKind, PolicyCode::CycleDetected, PolicyCode::ExcessiveFanOut, PolicyCode::DisabledNode] {
+    for code in [
+        PolicyCode::ForbiddenKind,
+        PolicyCode::MissingRequiredKind,
+        PolicyCode::CycleDetected,
+        PolicyCode::ExcessiveFanOut,
+        PolicyCode::DisabledNode,
+    ] {
         assert!(violations.iter().any(|issue| issue.code == code));
     }
-    assert!(check_policy(&graph(&["a"], &[("a", "missing")]), &policy, &Limits::default()).is_err());
+    assert!(check_policy(
+        &graph(&["a"], &[("a", "missing")]),
+        &policy,
+        &Limits::default()
+    )
+    .is_err());
 }
 
 #[test]
@@ -215,14 +313,18 @@ fn long_chain_uses_compact_iterative_evidence() {
     let count = 2_000;
     let before = Workflow {
         nodes: (0..count).map(|i| node(&i.to_string())).collect(),
-        edges: (1..count).map(|i| edge(&(i - 1).to_string(), &i.to_string())).collect(),
+        edges: (1..count)
+            .map(|i| edge(&(i - 1).to_string(), &i.to_string()))
+            .collect(),
         settings: Value::Null,
     };
     let mut after = before.clone();
     after.nodes[0].disabled = true;
     let report = compare(&before, &after, &Limits::default()).unwrap();
     assert_eq!(report.impacts.len(), count);
-    let path = report.path_to(&(count - 1).to_string(), Snapshot::After).unwrap();
+    let path = report
+        .path_to(&(count - 1).to_string(), Snapshot::After)
+        .unwrap();
     assert_eq!(path.len(), count);
     assert_eq!(path[0], "0");
 }

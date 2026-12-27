@@ -121,11 +121,17 @@ fn run(args: impl IntoIterator<Item = OsString>, out: &mut impl Write) -> Result
             }
             Some("--json") => options.json = true,
             Some("--fail-on-change") => options.fail_on_change = true,
-            Some(value) if value.starts_with('-') => return Err(format!("unknown option {value:?}")),
+            Some(value) if value.starts_with('-') => {
+                return Err(format!("unknown option {value:?}"))
+            }
             _ => options.paths.push(arg),
         }
     }
-    let wanted = if options.command == Command::Check { 1 } else { 2 };
+    let wanted = if options.command == Command::Check {
+        1
+    } else {
+        2
+    };
     if options.paths.len() != wanted {
         return Err(format!("expected {wanted} workflow path(s); use --help"));
     }
@@ -150,12 +156,21 @@ fn run(args: impl IntoIterator<Item = OsString>, out: &mut impl Write) -> Result
             Vec::new()
         };
         let failed = !structural_issues.is_empty() || !policy_violations.is_empty();
-        let output = CheckOutput { schema_version: 1, structural_issues, policy_violations };
+        let output = CheckOutput {
+            schema_version: 1,
+            structural_issues,
+            policy_violations,
+        };
         if options.json {
             emit_json(out, &output)?;
         } else {
-            writeln!(out, "{} structural issue(s), {} policy violation(s)",
-                output.structural_issues.len(), output.policy_violations.len()).map_err(io_error)?;
+            writeln!(
+                out,
+                "{} structural issue(s), {} policy violation(s)",
+                output.structural_issues.len(),
+                output.policy_violations.len()
+            )
+            .map_err(io_error)?;
             for issue in &output.structural_issues {
                 writeln!(out, "  {issue:?}").map_err(io_error)?;
             }
@@ -167,30 +182,48 @@ fn run(args: impl IntoIterator<Item = OsString>, out: &mut impl Write) -> Result
     }
 
     let after = load_workflow(Path::new(&options.paths[1]), options.format, &limits)?;
-    let report = compare(&before, &after, &limits).map_err(|err| {
-        format!("{err}: {:?}", err.diagnostics)
-    })?;
+    let report =
+        compare(&before, &after, &limits).map_err(|err| format!("{err}: {:?}", err.diagnostics))?;
     let policy_violations = check_policy(&after, &policy, &limits).map_err(|_| "invalid graph")?;
     let failed = !policy_violations.is_empty() || (options.fail_on_change && report.has_changes());
-    let output = DiffOutput { report, policy_violations };
+    let output = DiffOutput {
+        report,
+        policy_violations,
+    };
     if options.json {
         emit_json(out, &output)?;
     } else {
         let report = &output.report;
-        writeln!(out, "{} node change(s), {} edge change(s), {} potentially affected node(s)",
-            report.node_changes.len(), report.edge_changes.len(), report.impacts.len()).map_err(io_error)?;
+        writeln!(
+            out,
+            "{} node change(s), {} edge change(s), {} potentially affected node(s)",
+            report.node_changes.len(),
+            report.edge_changes.len(),
+            report.impacts.len()
+        )
+        .map_err(io_error)?;
         if report.settings_changed {
             writeln!(out, "  Global workflow settings changed").map_err(io_error)?;
         }
         for change in &report.node_changes {
-            writeln!(out, "  {:?} node {:?}: {:?}", change.change, change.id, change.fields).map_err(io_error)?;
+            writeln!(
+                out,
+                "  {:?} node {:?}: {:?}",
+                change.change, change.id, change.fields
+            )
+            .map_err(io_error)?;
         }
         for change in &report.edge_changes {
-            writeln!(out, "  {:?} connection {:?}", change.change, change.edge).map_err(io_error)?;
+            writeln!(out, "  {:?} connection {:?}", change.change, change.edge)
+                .map_err(io_error)?;
         }
         for impact in &report.impacts {
-            writeln!(out, "  Impact {:?}: direct={}, before={:?}, after={:?}",
-                impact.id, impact.direct, impact.before, impact.after).map_err(io_error)?;
+            writeln!(
+                out,
+                "  Impact {:?}: direct={}, before={:?}, after={:?}",
+                impact.id, impact.direct, impact.before, impact.after
+            )
+            .map_err(io_error)?;
         }
         for issue in &output.policy_violations {
             writeln!(out, "  Policy: {issue:?}").map_err(io_error)?;
@@ -204,7 +237,8 @@ fn io_error(error: io::Error) -> String {
 }
 
 fn emit_json(out: &mut impl Write, value: &impl Serialize) -> Result<(), String> {
-    serde_json::to_writer_pretty(&mut *out, value).map_err(|e| format!("report write failed: {e}"))?;
+    serde_json::to_writer_pretty(&mut *out, value)
+        .map_err(|e| format!("report write failed: {e}"))?;
     writeln!(out).map_err(io_error)
 }
 
@@ -223,6 +257,10 @@ fn load_policy(path: &Path, limits: &Limits) -> Result<Policy, String> {
         return Err(format!("policy exceeds {} bytes", limits.max_bytes));
     }
     serde_json::from_slice(&data).map_err(|err| {
-        format!("invalid policy at line {}, column {}", err.line(), err.column())
+        format!(
+            "invalid policy at line {}, column {}",
+            err.line(),
+            err.column()
+        )
     })
 }

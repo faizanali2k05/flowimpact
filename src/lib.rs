@@ -21,8 +21,8 @@ mod model;
 mod policy;
 
 pub use analysis::{
-    compare, ChangeKind, CompareError, EdgeChange, Evidence, Impact, ImpactReport,
-    NodeChange, NodeField, Snapshot,
+    compare, ChangeKind, CompareError, EdgeChange, Evidence, Impact, ImpactReport, NodeChange,
+    NodeField, Snapshot,
 };
 pub use load::{parse, read, Format, LoadError};
 pub use model::{validate, Diagnostic, Edge, IssueCode, Limits, Node, Port, Workflow};

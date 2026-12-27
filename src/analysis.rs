@@ -94,7 +94,10 @@ impl ImpactReport {
     /// report contains inconsistent links.
     pub fn path_to(&self, id: &str, snapshot: Snapshot) -> Option<Vec<String>> {
         let evidence = |id: &str| {
-            let index = self.impacts.binary_search_by(|impact| impact.id.as_str().cmp(id)).ok()?;
+            let index = self
+                .impacts
+                .binary_search_by(|impact| impact.id.as_str().cmp(id))
+                .ok()?;
             let impact = &self.impacts[index];
             match snapshot {
                 Snapshot::Before => impact.before.as_ref(),
@@ -136,7 +139,12 @@ pub struct CompareError {
 
 impl fmt::Display for CompareError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?} snapshot has {} structural issue(s)", self.snapshot, self.diagnostics.len())
+        write!(
+            f,
+            "{:?} snapshot has {} structural issue(s)",
+            self.snapshot,
+            self.diagnostics.len()
+        )
     }
 }
 
@@ -174,7 +182,10 @@ pub fn compare(
     for (workflow, snapshot) in [(before, Snapshot::Before), (after, Snapshot::After)] {
         let diagnostics = validate(workflow, limits);
         if !diagnostics.is_empty() {
-            return Err(CompareError { snapshot, diagnostics });
+            return Err(CompareError {
+                snapshot,
+                diagnostics,
+            });
         }
     }
 
@@ -198,7 +209,11 @@ pub fn compare(
             (None, None) => unreachable!("ID comes from the union of node IDs"),
         };
         roots.insert(id.to_owned());
-        node_changes.push(NodeChange { id: id.to_owned(), change, fields });
+        node_changes.push(NodeChange {
+            id: id.to_owned(),
+            change,
+            fields,
+        });
     }
 
     let old_edges: BTreeSet<_> = before.edges.iter().collect();
@@ -210,7 +225,10 @@ pub fn compare(
     ] {
         for edge in edges {
             roots.insert(edge.to.clone());
-            edge_changes.push(EdgeChange { change, edge: (*edge).clone() });
+            edge_changes.push(EdgeChange {
+                change,
+                edge: (*edge).clone(),
+            });
         }
     }
     edge_changes.sort_by(|a, b| a.edge.cmp(&b.edge).then(a.change.cmp(&b.change)));
@@ -222,7 +240,11 @@ pub fn compare(
 
     let mut before_reach = reach(before, &roots);
     let mut after_reach = reach(after, &roots);
-    let reached_ids: BTreeSet<_> = before_reach.keys().chain(after_reach.keys()).cloned().collect();
+    let reached_ids: BTreeSet<_> = before_reach
+        .keys()
+        .chain(after_reach.keys())
+        .cloned()
+        .collect();
     let impacts = reached_ids
         .into_iter()
         .map(|id| Impact {
@@ -251,7 +273,14 @@ fn reach(workflow: &Workflow, roots: &BTreeSet<String>) -> BTreeMap<String, Evid
     let mut found = BTreeMap::new();
     let mut queue = VecDeque::new();
     for root in roots.iter().filter(|root| ids.contains(root.as_str())) {
-        found.insert(root.clone(), Evidence { root: root.clone(), via: None, distance: 0 });
+        found.insert(
+            root.clone(),
+            Evidence {
+                root: root.clone(),
+                via: None,
+                distance: 0,
+            },
+        );
         queue.push_back(root.clone());
     }
     while let Some(id) = queue.pop_front() {
