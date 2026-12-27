@@ -1,0 +1,13 @@
+{
+  "name": "Synthetic example",
+  "nodes": [
+    {"id": "1", "name": "Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 25], "parameters": {}},
+    {"id": "2", "name": "Transform", "type": "n8n-nodes-base.set", "typeVersion": 3, "position": [220, 25], "parameters": {"mode": "raw"}},
+    {"id": "3", "name": "Output", "type": "n8n-nodes-base.noOp", "typeVersion": 1, "position": [440, 25], "parameters": {}}
+  ],
+  "connections": {
+    "Webhook": {"main": [[{"node": "Transform", "type": "main", "index": 0}]]},
+    "Transform": {"main": [[{"node": "Output", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"}
+}

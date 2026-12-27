@@ -1,0 +1,22 @@
+[package]
+name = "flowimpact"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Offline workflow graph change-impact analysis, validation, and CI policy checks"
+license = "MIT"
+repository = "https://github.com/faizanali2k05/flowimpact"
+documentation = "https://docs.rs/flowimpact"
+readme = "README.md"
+keywords = ["workflow", "graph", "diff", "automation", "n8n"]
+categories = ["development-tools", "command-line-utilities", "algorithms"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[package.metadata.docs.rs]
+all-features = true

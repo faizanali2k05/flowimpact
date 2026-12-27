@@ -1,0 +1,7 @@
+{
+  "required_kinds": ["trigger"],
+  "forbidden_kinds": ["unapproved-exec"],
+  "require_acyclic": true,
+  "max_outgoing_edges": 4,
+  "reject_disabled_nodes": true
+}
